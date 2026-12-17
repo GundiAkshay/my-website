@@ -14,6 +14,10 @@ from pathlib import Path
 
 logger = logging.getLogger("websentinel.config")
 
+# Vercel sets this variable. Its functions have no persistent disk and do not
+# keep background threads running, so several defaults differ there.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+
 APP_NAME = "WebSentinel"
 APP_VERSION = "1.1.0"
 
@@ -23,6 +27,19 @@ def _env_bool(name: str, default: bool) -> bool:
     if raw is None:
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _database_url() -> str:
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        if ON_VERCEL:
+            raise RuntimeError("Set DATABASE_URL to a Postgres database in Vercel.")
+        return "sqlite:///./data/websentinel.db"
+    # Hosted providers give postgres:// URLs; SQLAlchemy needs the driver name.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url
 
 
 def _env_int(name: str, default: int) -> int:
@@ -46,6 +63,8 @@ def _resolve_jwt_secret() -> str:
     explicit = os.getenv("JWT_SECRET", "").strip()
     if explicit:
         return explicit
+    if ON_VERCEL:
+        raise RuntimeError("Set JWT_SECRET in the Vercel environment variables.")
 
     secret_file = Path(
         os.getenv("JWT_SECRET_FILE", os.path.join(os.getenv("DATA_DIR", "."), ".jwt_secret"))
@@ -76,7 +95,7 @@ class Settings:
 
     # Storage ---------------------------------------------------------------
     database_url: str = field(
-        default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///./data/websentinel.db")
+        default_factory=_database_url
     )
     data_dir: str = field(default_factory=lambda: os.getenv("DATA_DIR", "."))
     static_dir: str = field(default_factory=lambda: os.getenv("STATIC_DIR", ""))
@@ -92,7 +111,7 @@ class Settings:
     # Networking / scanner --------------------------------------------------
     scan_timeout: int = field(default_factory=lambda: _env_int("SCAN_TIMEOUT", 15))
     allow_private_network_scans: bool = field(
-        default_factory=lambda: _env_bool("ALLOW_PRIVATE_NETWORK_SCANS", True)
+        default_factory=lambda: _env_bool("ALLOW_PRIVATE_NETWORK_SCANS", not ON_VERCEL)
     )
     trust_env_proxies: bool = field(
         default_factory=lambda: _env_bool("SCAN_TRUST_ENV_PROXIES", False)
@@ -129,7 +148,7 @@ class Settings:
         ]
     )
     alerts_enabled: bool = field(
-        default_factory=lambda: _env_bool("ALERTS_ENABLED", True)
+        default_factory=lambda: _env_bool("ALERTS_ENABLED", not ON_VERCEL)
     )
 
     # Bundled lab -----------------------------------------------------------
@@ -170,7 +189,7 @@ class Settings:
 
     # Scheduler -------------------------------------------------------------
     scheduler_enabled: bool = field(
-        default_factory=lambda: _env_bool("SCHEDULER_ENABLED", True)
+        default_factory=lambda: _env_bool("SCHEDULER_ENABLED", not ON_VERCEL)
     )
     scan_interval_hours: int = field(
         default_factory=lambda: _env_int("SCAN_INTERVAL_HOURS", 24)

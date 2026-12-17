@@ -24,6 +24,9 @@ if settings.database_url.startswith("sqlite"):
         if raw_path and raw_path != ":memory:":
             Path(os.path.dirname(os.path.abspath(raw_path))).mkdir(parents=True, exist_ok=True)
 
+if settings.database_url.startswith("postgresql+psycopg"):
+    connect_args["prepare_threshold"] = None
+
 engine = create_engine(
     settings.database_url,
     connect_args=connect_args,

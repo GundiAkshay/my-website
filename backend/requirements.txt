@@ -10,3 +10,4 @@ sslyze==6.1.0
 APScheduler==3.11.0
 cryptography==44.0.0
 beautifulsoup4==4.12.3
+psycopg[binary]==3.2.13
