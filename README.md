@@ -14,6 +14,99 @@ and the printable report always reverts to plain black ink.
 
 ---
 
+## Use the deployed site
+
+**Live URL:** <https://my-website-inky-rho-24.vercel.app>
+(alias: <https://websentinel-scan.vercel.app>)
+
+The hosted deployment runs the React SPA and the FastAPI backend on Vercel with a
+PostgreSQL database. The workspace is already initialised, so new visitors register as
+`scanner` operators; the administrator account is the one created when the workspace was
+first set up.
+
+### Quick start on the deployed link
+
+1. **Open the link** — <https://my-website-inky-rho-24.vercel.app> — and wait for the
+   sign-in screen to load.
+2. **Sign in or register**
+   - *Existing account:* enter your email and password and press **Sign in**.
+   - *New account:* switch to **Register as a scanner** and create an account (full name,
+     email, password of at least 10 characters). Scanner accounts can register targets and
+     run scans on their own sites.
+3. **Add a target** — **Add site** in the navigation (or `/sites/new`). Enter the full URL
+   (for example `https://example.com`), an optional label, and press **Register target**.
+   The target starts as **Pending** under the ownership gate.
+4. **Verify ownership** — open the target and follow the **Verification** panel. It gives
+   you a per-site token and two ways to prove control:
+   - **DNS TXT:** publish a TXT record named `_websentinel-verification.<your-domain>`
+     with the value `websentinel-verify=<token>`, or
+   - **Hosted file:** serve `https://<your-domain>/.well-known/websentinel-verification.txt`
+     as `text/plain`, with the token as its entire body.
+
+   After the DNS TTL has elapsed, press **Verify** (Auto, DNS or File). Once verified, the
+   status changes to **Verified** and scanning is unlocked. Unverified targets are refused
+   with `403 ownership_required`.
+5. **Run a scan** — on the target page press **Scan now** (or use **Run all scans** on the
+   dashboard). The result shows the score out of 100, the letter grade and every finding
+   with its observed evidence and the exact Nginx and Apache remediation.
+6. **Read and export the report** — open the report from the target or dashboard and press
+   **Print / Save PDF** to save it. The same report is available as JSON from
+   `GET /api/reports/scan/{scan_id}?format=json` with an authenticated request.
+7. **Administrator only** — sign in as the admin account to open **Admin** (`/admin`). From
+   there you can edit branding, the sign-in heading and subheading, background photos, the
+   colour grade, all 373 website copy fields, and open the admin-only API reference. Scanner
+   accounts do not see this page and receive `403` from the admin endpoints.
+
+### What works on the hosted deployment
+
+| Feature | Status on Vercel |
+| --- | --- |
+| Sign in, scanner registration, own sites and scans | Enabled (`registration_open: true`) |
+| Add targets, ownership verification, manual scans | Enabled |
+| Single-site scans | Enabled — run synchronously, within the Vercel function duration |
+| Run all scans | Synchronous; with many sites it can reach the function time limit, so scan sites one at a time |
+| Printable HTML report and JSON report | Enabled |
+| Admin branding, appearance and website-copy editor | Enabled for the admin account |
+| 24-hour scheduled re-scans and email regression alerts | Disabled (`scheduler.enabled: false`, `alerts_enabled: false` — no always-running process) |
+| Local Nginx lab and MailHog | Not available on Vercel (requires Docker); private-network scanning is disabled (`allow_private_network_scans: false`) |
+
+### CLI against the deployed link
+
+`cli.py` is a thin API client, so it uses the same deployed API and ownership gate:
+
+```bash
+# Sign in and store the session token locally
+python cli.py --api https://my-website-inky-rho-24.vercel.app login \
+  --email you@example.com --password 'your-password'
+
+# Register, verify, scan and save the report
+python cli.py --api https://my-website-inky-rho-24.vercel.app add https://example.com --label "Production"
+python cli.py --api https://my-website-inky-rho-24.vercel.app verify https://example.com
+python cli.py --api https://my-website-inky-rho-24.vercel.app scan https://example.com
+python cli.py --api https://my-website-inky-rho-24.vercel.app report https://example.com --out report.html
+```
+
+You can set `WEBSENTINEL_API=https://my-website-inky-rho-24.vercel.app` (or pass `--api`)
+once instead of repeating it. `scan` exits `0` only when the score is above 80 and no
+critical finding exists, `1` when the posture fails or the target is unverified, and `2`
+on an API or tooling error.
+
+### Checking the deployment
+
+```bash
+curl https://my-website-inky-rho-24.vercel.app/api/health
+# {"status":"ok","app":"WebSentinel","version":"1.1.0","time":"..."}
+
+curl https://my-website-inky-rho-24.vercel.app/api/auth/status
+# {"has_users":true,"has_admin":true,"registration_open":true,"app_name":"WebSentinel",...}
+```
+
+The API lives under `/api` on the same origin as the UI. The interactive API reference is
+administrator-only: open **Admin → Open API reference** for a five-minute link; signed-out
+visitors and scanners receive `404`.
+
+---
+
 ## What it checks
 
 | Family | Observation |
