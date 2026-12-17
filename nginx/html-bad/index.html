@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Insecure fixture — WebSentinel lab</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 4rem auto; max-width: 42rem; padding: 0 1.5rem; color: #111; }
+      code { background: #eee; padding: 0.1rem 0.3rem; }
+      .flag { border: 1px solid #111; padding: 1rem 1.25rem; margin-top: 2rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Insecure fixture</h1>
+    <p>
+      This vhost is intentionally misconfigured. It negotiates TLS 1.0/1.1, omits every
+      security header, serves dotfiles from the document root and pulls a subresource over
+      plain HTTP.
+    </p>
+    <div class="flag">
+      Expected findings: legacy TLS, missing CSP/HSTS/XFO/XCTO/Referrer-Policy/Permissions-Policy,
+      insecure cookie, no HTTPS redirect, exposed <code>/.env</code>, <code>/.git/config</code> and
+      <code>/backup.zip</code>, mixed content.
+    </div>
+
+    <!-- Deliberate mixed content: an http:// script on an https:// page. -->
+    <script src="http://bad-nginx/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #111111;
+  font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 5rem 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #737373;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+p {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: #404040;
+}
+
+.note {
+  margin-top: 2rem;
+  border-top: 1px solid #e5e5e5;
+  padding-top: 1.25rem;
+  font-size: 0.85rem;
+  color: #737373;
+}

@@ -1,0 +1,21 @@
+# Build context for the application image only.
+.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.git
+.gitignore
+.github
+.vscode
+.idea
+data
+*.db
+*.db-journal
+*.sqlite3
+.jwt_secret
+.env
+frontend/node_modules
+frontend/dist
+README.md
+CHANGELOG.md
+docker-compose.yml
